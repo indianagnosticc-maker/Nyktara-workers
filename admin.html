@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#c9d3e6">
+<title>Yuki · Feedback Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
+<style>
+:root{
+  --bg1:#c6d0e4;--bg2:#e1e7f1;--ink:#2b2d33;--mut:#7d828c;--line:#e7e9ee;
+  --green:#12996b;--green-d:#0e855c;--star:#f7b955;--star-off:#cdd1d7;--red:#c0392b;
+  --ease:cubic-bezier(.22,.8,.3,1);
+  font-family:"Montserrat",system-ui,sans-serif;color:var(--ink);font-synthesis:none;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:linear-gradient(160deg,var(--bg1),var(--bg2));min-height:100vh;padding:28px 16px 40px;display:flex;justify-content:center;align-items:flex-start}
+button{font:inherit;border:0;cursor:pointer;color:inherit;background:none}
+.hidden{display:none!important}
+
+/* ---------- card shell ---------- */
+.card{width:100%;max-width:440px;background:#fff;border-radius:34px;padding:26px 22px 24px;box-shadow:0 30px 60px -24px rgba(40,55,90,.35),0 2px 6px rgba(40,55,90,.06);animation:cardIn .6s var(--ease) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.rise{animation:rise .55s var(--ease) both}
+
+/* ---------- boot splash ---------- */
+#boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,var(--bg1),var(--bg2));z-index:50;transition:opacity .35s ease,visibility .35s}
+#boot.gone{opacity:0;visibility:hidden}
+.spin{width:30px;height:30px;border-radius:50%;border:3px solid rgba(18,153,107,.18);border-top-color:var(--green);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+.iconbtn{width:42px;height:42px;border:1.5px solid #8b8f98;border-radius:10px;display:grid;place-items:center;transition:transform .15s var(--ease),background .2s,border-color .2s;flex:none}
+.iconbtn:hover{background:#f4f5f7}.iconbtn:active{transform:scale(.92)}
+.iconbtn svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.top h1{font-size:15px;font-weight:600;margin:0;flex:1}
+.top .sub{font-size:11px;color:var(--mut);font-weight:500;margin-top:2px}
+
+/* ---------- overall rating ---------- */
+.overall{text-align:center;margin-bottom:26px}
+.overall .lbl{font-size:15px;font-weight:500}
+.overall .big{font-size:76px;font-weight:600;line-height:1.05;letter-spacing:-3px;margin:6px 0 4px}
+.stars{display:inline-flex;gap:5px;vertical-align:middle}
+.stars svg{width:20px;height:20px;fill:var(--star-off);transition:fill .3s}
+.stars svg.on{fill:var(--star)}
+.stars.sm{gap:2px}.stars.sm svg{width:13px;height:13px}
+.overall .based{font-size:13px;color:#4a4e57;margin-top:10px}
+
+/* ---------- bars ---------- */
+.bars{display:grid;gap:13px;margin-bottom:26px}
+.bar{display:grid;grid-template-columns:78px 1fr 26px;align-items:center;gap:12px;font-size:13px;font-weight:500}
+.track{height:9px;border:1px solid #d9dce2;border-radius:20px;overflow:hidden;background:#fff}
+.fill{height:100%;width:0;background:var(--green);border-radius:20px;transition:width .9s var(--ease)}
+.bar .n{text-align:right;color:var(--mut);font-size:12px}
+
+/* ---------- popup control ---------- */
+.popup{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 16px;border:1px solid var(--line);border-radius:16px;margin-bottom:24px;background:#fafbfc}
+.popup h2{font-size:13px;font-weight:600;margin:0}
+.popup .st{font-size:11.5px;color:var(--mut);margin-top:3px;transition:color .2s}
+.popup .st.on{color:var(--green)}
+.toggle{width:50px;height:29px;border-radius:30px;background:#d5d9df;padding:3px;transition:background .25s;flex:none}
+.toggle:after{content:"";display:block;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .3s var(--ease)}
+.toggle.on{background:var(--green)}.toggle.on:after{transform:translateX(21px)}
+.toggle:disabled{opacity:.5;cursor:default}
+
+/* ---------- reviews ---------- */
+.rhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.rhead h2{font-size:14px;font-weight:600;margin:0}.rhead span{font-size:11.5px;color:var(--mut)}
+.review{padding:16px 0;border-top:1px solid var(--line);transition:opacity .3s,transform .3s var(--ease),max-height .35s .1s ease,padding .35s .1s,margin .35s .1s;max-height:600px;overflow:hidden}
+.review:first-child{border-top:0}
+.review.out{opacity:0;transform:translateX(30px);max-height:0;padding-top:0;padding-bottom:0}
+.rtop{display:flex;gap:12px;align-items:flex-start}
+.av{position:relative;overflow:hidden;width:46px;height:46px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:600;font-size:17px;flex:none}
+.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#e9ecef}
+.rmain{flex:1;min-width:0}
+.rrow{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.name{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.when{font-size:11.5px;color:#555a63;white-space:nowrap}
+.rate{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px;color:#555a63}
+.meta{font-size:11px;color:#9a9fa8;margin-top:4px;overflow-wrap:anywhere}
+.comment{font-size:12.5px;line-height:1.65;color:#3d4149;margin-top:11px;white-space:pre-wrap;overflow-wrap:anywhere}
+.del{margin-top:10px;font-size:11.5px;font-weight:600;color:var(--red);background:#fdeeed;padding:6px 12px;border-radius:8px;transition:transform .15s,opacity .2s}
+.del:active{transform:scale(.95)}.del:disabled{opacity:.5}
+.empty{font-size:13px;color:var(--mut);text-align:center;padding:26px 0 10px}
+
+/* ---------- primary button ---------- */
+.cta{width:100%;margin-top:18px;padding:16px;border-radius:12px;background:var(--green);color:#fff;font-size:15px;font-weight:600;display:flex;justify-content:center;align-items:center;gap:10px;transition:background .2s,transform .15s var(--ease),opacity .2s,box-shadow .2s;box-shadow:0 10px 22px -10px rgba(18,153,107,.7)}
+.cta:hover{background:var(--green-d)}.cta:active{transform:scale(.98)}
+.cta:disabled{opacity:.45;cursor:default;box-shadow:none}
+.cta .spin{width:17px;height:17px;border-width:2.5px;border-color:rgba(255,255,255,.35);border-top-color:#fff}
+
+/* ---------- login (compact, same look on phone & desktop) ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body:has(#login:not(.hidden)){padding:0;background:#f2f8f5;display:block}
+.lg{font-family:"Poppins",system-ui,sans-serif;min-height:100vh;padding-bottom:62px;display:flex;flex-direction:column;color:#2a2d37}
+.brand{display:flex;align-items:center;gap:9px;padding:18px 20px;font-size:16px;font-weight:600;letter-spacing:-.2px;animation:rise .6s var(--ease) both}
+.logo{width:34px;height:34px;border-radius:50%;background:#000;display:grid;place-items:center;overflow:hidden;flex:none}
+.logo img{width:100%;height:100%;object-fit:cover;display:block}
+.logo svg{width:60%;height:60%;stroke:#fff;fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.lbox{width:calc(100% - 40px);max-width:340px;margin:auto;background:#fff;border:0;border-radius:10px;box-shadow:0 10px 30px -8px rgba(18,153,107,.18),0 4px 14px rgba(20,30,50,.08);padding:24px 20px 20px;animation:rise .65s .05s var(--ease) both}
+.warn{display:flex;gap:9px;align-items:flex-start;background:#eef8f3;border:1px solid #cdeadc;border-radius:8px;padding:10px 12px;margin-bottom:18px;font-size:11px;line-height:1.5;color:#2f5a49}
+.warn svg{width:16px;height:16px;flex:none;margin-top:1px;stroke:#12996b;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.warn b{font-weight:600;color:#0e6b4c}
+.lbox .hint{font-size:12px;color:#8a8f9a;font-weight:400}
+.lbox h1{font-size:21px;font-weight:600;letter-spacing:-.5px;margin:4px 0 20px;color:#2a2d37;line-height:1.2}
+.in{display:block;width:100%;height:42px;border:1px solid #dfe3e8;border-radius:6px;padding:0 13px;font:inherit;font-size:13px;color:#2a2d37;background:#fff;outline:none;margin-bottom:11px;transition:border-color .2s,box-shadow .2s}
+.in::placeholder{color:#9a9fa9}
+.in:focus{border-color:#12996b;box-shadow:0 0 0 3px rgba(18,153,107,.12)}
+.opts{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;margin:0 0 18px;white-space:nowrap}
+.chk{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.chk input{width:14px;height:14px;accent-color:#12996b;margin:0;cursor:pointer;flex:none}
+.lnk{color:#0e855c;text-decoration:underline;font:inherit;font-size:11.5px;padding:0;white-space:nowrap}
+.blue,.gbtn{width:100%;height:42px;border-radius:6px;font:inherit;font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .2s,transform .15s var(--ease),opacity .2s}
+.blue{background:#12996b;color:#fff}
+.blue:hover{background:#0e855c}.blue:active,.gbtn:active{transform:scale(.985)}
+.gbtn{margin-top:10px;height:40px;background:#fff;color:#2a2d37;border:1px solid #dfe3e8}
+.gbtn:hover{background:#f8f9fb}
+.gbtn svg{width:16px;height:16px;flex:none}
+.blue:disabled,.gbtn:disabled{opacity:.6;cursor:default}
+.blue .spin{border-color:rgba(255,255,255,.35);border-top-color:#fff}
+.gbtn .spin{border-color:rgba(18,153,107,.2);border-top-color:#12996b}
+.blue .spin,.gbtn .spin{width:15px;height:15px;border-width:2px}
+.note{text-align:center;font-size:11.5px;color:#8a8f9a;margin-top:14px}
+.msg{font-size:11.5px;color:var(--red);min-height:0;margin-top:10px;text-align:center;line-height:1.5;overflow-wrap:anywhere}
+.msg:empty{display:none}
+.msg.ok{color:var(--green)}
+.msg:not(:empty):not(.ok){animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@media(min-width:700px){.brand{padding:24px 28px;font-size:20px}.logo{width:42px;height:42px}.lg{padding-bottom:90px}.lbox{max-width:400px;padding:34px 30px 28px}.lbox .hint{font-size:14px}.warn{font-size:12.5px}.lbox h1{font-size:28px;margin-bottom:26px}.in{height:50px;font-size:14px;margin-bottom:14px}.opts{font-size:13px;margin-bottom:22px}.lnk{font-size:13px}.chk input{width:16px;height:16px}.blue,.gbtn{height:50px;font-size:14.5px}.gbtn{height:48px;margin-top:12px}.note{font-size:13px}}
+</style>
+</head>
+<body>
+
+<div id="boot"><div class="spin"></div></div>
+
+<!-- LOGIN -->
+<section id="login" class="lg hidden">
+  <div class="brand"><span>Nyktara Admins</span></div>
+  <div class="lbox">
+    <div class="warn"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8.3-8 9-4.8-.7-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg><div><b>Admins only.</b> The owner has given access to this panel to admins only. Nobody else — whoever they may be — is allowed to use it. Unauthorised access is not permitted.</div></div>
+    <div class="hint">Please enter your details</div>
+    <h1>Welcome back</h1>
+    <form id="loginForm">
+      <input id="email" class="in" type="email" placeholder="Email address" autocomplete="username" required>
+      <input id="password" class="in" type="password" placeholder="Password" autocomplete="current-password" required>
+      <div class="opts">
+        <label class="chk"><input id="remember" type="checkbox" checked>Remember for 30 days</label>
+        <button type="button" id="forgot" class="lnk">Forgot password</button>
+      </div>
+      <button id="loginBtn" type="submit" class="blue">Sign in</button>
+      <button id="googleBtn" type="button" class="gbtn"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Sign in with Google</span></button>
+      <div class="note">Admin access only</div>
+      <div id="loginError" class="msg"></div>
+    </form>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<main id="dashboard" class="card hidden">
+  <header class="top rise">
+    <button id="logout" type="button" class="iconbtn" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button>
+    <div><h1>Customer Feedback</h1><div class="sub">Yuki · Admin dashboard</div></div>
+  </header>
+
+  <section class="overall rise" style="animation-delay:.06s">
+    <div class="lbl">Overall Rating</div>
+    <div class="big" id="avg">0.0</div>
+    <div class="stars" id="avgStars"></div>
+    <div class="based" id="based">Based on 0 reviews</div>
+  </section>
+
+  <section class="bars rise" id="stats" style="animation-delay:.12s"></section>
+
+  
+
+  <section class="rise" style="animation-delay:.24s">
+    <div class="rhead"><h2>User feedback</h2><span id="feedbackCount">0 entries</span></div>
+    <div id="feedbackList"><div class="empty">Loading feedback…</div></div>
+  </section>
+
+  <button id="popupResend" type="button" class="cta rise" style="animation-delay:.3s"><span>Send popup again</span></button>
+  <div id="popupMsg" class="note" style="margin-top:10px"></div>
+</main>
+
+<script>
+(function(){var saved=false;try{for(var i=0;i<localStorage.length;i++){if((localStorage.key(i)||"").indexOf("firebase:authUser:")===0){saved=true;break}}}catch(e){}
+if(!saved){document.getElementById("login").classList.remove("hidden");var b=document.getElementById("boot");if(b)b.remove();}})();
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+import { getAuth, setPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDZWHHSGkbdN5NLRdBKwecHHf7m2yu5cAk",
+  authDomain: "yuki-820b3.firebaseapp.com",
+  projectId: "yuki-820b3",
+  storageBucket: "yuki-820b3.firebasestorage.app",
+  messagingSenderId: "1055284096143",
+  appId: "1:1055284096143:web:f9463859371eb606db14fa"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+let db, collection, onSnapshot, doc, setDoc, deleteDoc;
+async function loadFs(){ if(db) return; const m = await import("https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js"); ({collection,onSnapshot,doc,setDoc,deleteDoc} = m); db = m.getFirestore(app); }
+const $ = id => document.getElementById(id);
+const ADMIN_UIDS = ["i2mKbJUdnSSWTCVsIxIbg8Bg1q22"]; /* same uid as in Firestore rules */
+let stopFeedback = null;
+let firstRender = true, shownAvg = 0;
+
+/* ---- login stays saved on this device until Sign out ---- */
+/* Firebase already saves login locally by default; no await here so a blocked storage can never freeze the page */
+setPersistence(auth, browserLocalPersistence).catch(e => console.warn("persistence", e));
+
+const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6L12 2z"/></svg>';
+const starsHtml = (n) => { n = Math.round(n); return [1,2,3,4,5].map(i => STAR.replace("<svg", `<svg class="${i<=n?"on":""}"`)).join(""); };
+
+/* ---- login ---- */
+const withTimeout = (p, ms = 1500) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+const msg = (t, ok = false) => { const m = $("loginError"); m.textContent = t; m.classList.toggle("ok", ok); };
+async function remember() {
+  try { await withTimeout(setPersistence(auth, $("remember").checked ? browserLocalPersistence : browserSessionPersistence)); } catch(e) {}
+}
+["loginBtn","googleBtn"].forEach(id => $(id).dataset.label = $(id).innerHTML);
+function busy(btn, on, label) { btn.disabled = on; btn.innerHTML = on ? '<div class="spin"></div><span>' + label + '</span>' : btn.dataset.label; }
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault(); msg(""); busy($("loginBtn"), true, "Signing in…");
+  try { await remember(); await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value); }
+  catch(err) { msg("Sign in failed: " + (err.code || err.message)); }
+  finally { busy($("loginBtn"), false); }
+});
+$("googleBtn").addEventListener("click", async () => {
+  msg(""); busy($("googleBtn"), true, "Opening Google…");
+  try { await remember(); await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch(err) { msg("Google sign in failed: " + (err.code || err.message)); }
+  finally { busy($("googleBtn"), false); }
+});
+$("forgot").addEventListener("click", async () => {
+  const em = $("email").value.trim();
+  if (!em) { msg("Enter your email above first."); $("email").focus(); return; }
+  try { await sendPasswordResetEmail(auth, em); msg("Reset link sent to " + em, true); }
+  catch(err) { msg("Could not send reset email: " + (err.code || err.message)); }
+});
+$("logout").addEventListener("click", () => signOut(auth));
+
+/* ---- popup control: one button, sends popup to users whose account is older than 2 hours ---- */
+const MIN_ACCOUNT_AGE_MS = 2 * 60 * 60 * 1000;
+$("popupResend").addEventListener("click", async () => {
+  const btn = $("popupResend"), label = btn.querySelector("span"), note = $("popupMsg");
+  btn.disabled = true; label.textContent = "Sending…"; note.textContent = "";
+  try {
+    await setDoc(doc(db, "appSettings", "feedback"), { popupEnabled:true, popupVersion:Date.now(), minAccountAgeMs:MIN_ACCOUNT_AGE_MS, updatedAt:new Date() }, { merge:true });
+    label.textContent = "Popup sent ✓"; note.textContent = "Users with accounts older than 2 hours will see it.";
+  } catch(err) {
+    label.textContent = "Send popup again"; note.textContent = "Could not send: " + (err.code || "check Firestore rules");
+  }
+  setTimeout(() => { label.textContent = "Send popup again"; btn.disabled = false; }, 2000);
+});
+
+/* ---- delete feedback ---- */
+$("feedbackList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  if (!confirm("Delete this feedback?")) return;
+  b.disabled = true;
+  const row = b.closest(".review");
+  try { await deleteDoc(doc(db, "feedback", b.dataset.del)); row?.classList.add("out"); }
+  catch(err) { alert("Delete failed: " + (err.code || err.message)); b.disabled = false; }
+});
+
+/* ---- helpers ---- */
+function safe(v){return v == null ? "" : String(v)}
+function escapeHtml(v){return safe(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+const COLORS = ["#e0845a","#5a8fe0","#9b6be0","#1ea88a","#d9578b","#c79a2b","#4aa3c7"];
+function colorFor(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]}
+function ago(d){
+  if(!d) return "";
+  const s = Math.max(0,(Date.now()-d.getTime())/1000);
+  if(s<60) return "just now";
+  const m=s/60; if(m<60) return Math.floor(m)+" min ago";
+  const h=m/60; if(h<24) return Math.floor(h)+" hr ago";
+  const dd=h/24; if(dd<30) { const n=Math.floor(dd); return n+(n===1?" day ago":" days ago"); }
+  return d.toLocaleDateString();
+}
+function countTo(el, to, ms=900){
+  const from = shownAvg, t0 = performance.now();
+  const step = t => { const k=Math.min(1,(t-t0)/ms), e=1-Math.pow(1-k,3); el.textContent=(from+(to-from)*e).toFixed(1); if(k<1) requestAnimationFrame(step); else shownAvg=to; };
+  requestAnimationFrame(step);
+}
+const getRating = x => Math.max(0,Math.min(5,Number(x.rating ?? x.stars ?? 0)));
+
+/* ---- rating overview ---- */
+const LABELS = ["Excellent","Good","Average","Poor","Bad"];
+function showStats(items) {
+  const total = items.length;
+  const counts = [5,4,3,2,1].map(n => items.filter(x => Math.round(getRating(x)) === n).length);
+  const avg = total ? items.reduce((a,x)=>a+getRating(x),0)/total : 0;
+  countTo($("avg"), avg);
+  $("avgStars").innerHTML = starsHtml(avg);
+  $("based").textContent = `Based on ${total} review${total===1?"":"s"}`;
+  const max = Math.max(1,...counts);
+  if (!$("stats").children.length) {
+    $("stats").innerHTML = counts.map((n,i)=>`<div class="bar"><span>${LABELS[i]}</span><div class="track"><div class="fill"></div></div><span class="n"></span></div>`).join("");
+  }
+  [...$("stats").children].forEach((row,i)=>{
+    row.querySelector(".n").textContent = counts[i];
+    const w = total ? (counts[i]/max)*100 : 0;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ row.querySelector(".fill").style.width = w+"%"; }));
+  });
+}
+
+/* ---- feedback list ---- */
+function renderFeedback(items) {
+  $("feedbackCount").textContent = `${items.length} ${items.length===1?"entry":"entries"}`;
+  showStats(items);
+  const list = $("feedbackList");
+  if (!items.length) { list.innerHTML = '<div class="empty">No feedback submitted yet.</div>'; return; }
+  list.innerHTML = items.map((x,i) => {
+    const name = safe(x.displayName || x.name || x.username || x.email || "Anonymous");
+    const rating = getRating(x);
+    const comment = safe(x.comment || x.feedback || x.message || x.text || "No written comment.");
+    const pfpRaw = safe(x.photoURL || x.photoUrl || x.pfp || x.avatar || x.avatarUrl || x.profilePic || x.profilePicture || x.profileImage || x.picture || x.image);
+    const pfp = /^(https?:|data:image\/)/i.test(pfpRaw) ? pfpRaw : "";
+    const user = x.username ? "@"+safe(x.username) : "";
+    const email = safe(x.email);
+    const follow = x.followUp === true ? "Follow-up: Yes" : (x.followUp === false ? "Follow-up: No" : "");
+    const dateObj = x.createdAt?.toDate ? x.createdAt.toDate() : null;
+    const when = dateObj ? ago(dateObj) : (x.createdAt ? safe(x.createdAt) : "");
+    const full = dateObj ? dateObj.toLocaleString() : "";
+    const meta = [user,email,full,follow].filter(Boolean).join(" · ");
+    const delay = firstRender ? `style="animation:rise .5s var(--ease) ${Math.min(i,8)*.06}s both"` : "";
+    return `<article class="review" ${delay}>
+      <div class="rtop">
+        <div class="av" style="background:${colorFor(name)}">${escapeHtml(name.trim().charAt(0).toUpperCase()||"?")}${pfp ? `<img src="${escapeHtml(pfp)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : ""}</div>
+        <div class="rmain">
+          <div class="rrow"><div class="name">${escapeHtml(name)}</div><div class="when">${escapeHtml(when)}</div></div>
+          <div class="rate"><span class="stars sm">${starsHtml(rating)}</span><span>(${rating.toFixed(1)})</span></div>
+          ${meta ? `<div class="meta">${escapeHtml(meta)}</div>` : ""}
+        </div>
+      </div>
+      <div class="comment">${escapeHtml(comment)}</div>
+      <button type="button" class="del" data-del="${escapeHtml(x.id)}">Delete</button>
+    </article>`;
+  }).join("");
+  firstRender = false;
+}
+
+/* ---- live data ---- */
+async function startDashboard() {
+  await loadFs();
+  $("login").classList.add("hidden"); $("dashboard").classList.remove("hidden");
+  firstRender = true; shownAvg = 0; $("stats").innerHTML = "";
+  stopFeedback?.();
+  stopFeedback = onSnapshot(collection(db,"feedback"), snap => {
+    const items = snap.docs.map(d=>({id:d.id,...d.data()}));
+    items.sort((a,b)=>{
+      const now=Date.now(), ta=a.createdAt?.toMillis?.()??(a.createdAt===null?now:0), tb=b.createdAt?.toMillis?.()??(b.createdAt===null?now:0);
+      return tb-ta;
+    });
+    renderFeedback(items);
+  }, err => { $("feedbackList").innerHTML = '<div class="empty"></div>'; $("feedbackList").firstChild.textContent = "Could not load feedback (" + (err.code || "error") + "). Check Firestore rules: only the admin account can read."; });
+}
+
+/* ---- auth state (boot splash hides only after Firebase restores the saved session) ---- */
+function hideBoot(){ const b=$("boot"); if(!b) return; b.classList.add("gone"); setTimeout(()=>b.remove(),400); }
+/* safety: if Firebase doesn't answer in 3s, show login instead of spinning forever */
+setTimeout(() => { if ($("dashboard").classList.contains("hidden")) $("login").classList.remove("hidden"); hideBoot(); }, 2500);
+onAuthStateChanged(auth, user => {
+  if(user && !ADMIN_UIDS.includes(user.uid)) {
+    $("loginError").textContent = "This account is not admin (uid: " + user.uid + "). Sign in with the admin account.";
+    signOut(auth); return;
+  }
+  if(user) { startDashboard().catch(e => console.warn(e)).finally(hideBoot); return; }
+  stopFeedback?.();
+  $("dashboard").classList.add("hidden"); $("login").classList.remove("hidden");
+  hideBoot();
+});
+</script>
+</body>
+</html>
